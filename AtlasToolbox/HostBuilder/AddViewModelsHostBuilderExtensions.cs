@@ -200,6 +200,7 @@ namespace AtlasToolbox.HostBuilder
                 // Troubleshooting links
                 new("ResetPC", @"https://atlasos.net/docs/faq/reverting/", "Troubleshooting"),
                 new("TroubleshootingDocumentation", @"https://atlasos.net/docs/atlas-configuration/troubleshooting/", "Troubleshooting"),
+                new("MpoDocumentation", @"https://atlasos.net/docs/essential-setup/drivers/gpu/", "Troubleshooting"),
             };
 
             host.ConfigureServices((_, services) =>
@@ -471,6 +472,9 @@ namespace AtlasToolbox.HostBuilder
 
                 // Security - Mitigations SubMenu
                 new("FaultTolerantHeap", "Security/MitigationsSubMenu"),
+
+                // Troubleshooting — Toolbox-owned (not in Atlas's catalog)
+                new("MPO", "Troubleshooting", MpoToggle.IsEnabled, MpoToggle.SetAsync, "\uE7F4"),
             };
 
             host.ConfigureServices((_, services) =>

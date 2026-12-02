@@ -165,6 +165,24 @@ namespace AtlasToolbox.Atlas
             }
         }
 
+        /// <summary>
+        /// Asks to restart after a Toolbox-owned change that needs it. Inside a profile
+        /// batch, one prompt comes at the end.
+        /// </summary>
+        public static Task RecommendRestartAsync()
+        {
+            if (_batchDepth > 0)
+            {
+                _restartWanted = true;
+                return Task.CompletedTask;
+            }
+            return PromptRestartAsync();
+        }
+
+        /// <summary>Shows why a Toolbox-owned change failed.</summary>
+        public static Task ShowFailureAsync(string message) =>
+            ShowAsync(App.GetValueFromItemList("ToggleFailedTitle"), message ?? App.GetValueFromItemList("ToggleFailedDesc"));
+
         private static Task PromptRestartAsync() => AskAsync(
             App.GetValueFromItemList("RestartPC"), App.GetValueFromItemList("RestartPCDesc"),
             App.GetValueFromItemList("Restart"), ComputerStateHelper.RestartComputer);

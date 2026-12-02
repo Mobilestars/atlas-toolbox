@@ -1,16 +1,20 @@
 using AtlasToolbox.Atlas;
+using System;
 using System.Threading.Tasks;
 
 namespace AtlasToolbox.Services
 {
     /// <summary>
-    /// An on/off item: an Atlas toggle whose two states are Disable and Enable.
+    /// An on/off item: an Atlas toggle whose two states are Disable and Enable, or a
+    /// Toolbox-owned switch that Atlas's catalog doesn't define.
     /// </summary>
     public class ToggleServiceRegister : BaseServiceRegister
     {
         public CatalogToggle Toggle { get; }
 
         private readonly bool? _unrecorded;
+        private readonly Func<bool> _readLocal;
+        private readonly Func<bool, Task<bool>> _setLocal;
 
         /// <summary>
         /// Contstructor for the toggle service.
@@ -27,15 +31,33 @@ namespace AtlasToolbox.Services
             Toggle = AtlasContract.Catalog.Find(key);
         }
 
-        /// <summary>Whether this Atlas has the toggle as an on/off choice.</summary>
-        public bool IsAvailable => Toggle is { IsSwitch: true };
+        /// <summary>
+        /// A Toolbox-owned on/off item that Atlas's catalog doesn't define (for example MPO).
+        /// </summary>
+        public ToggleServiceRegister(
+            string key,
+            string route,
+            Func<bool> read,
+            Func<bool, Task<bool>> set,
+            string icon = "\uE897",
+            string textKey = null)
+            : base(key, route, icon)
+        {
+            TextKey = textKey;
+            _readLocal = read ?? throw new ArgumentNullException(nameof(read));
+            _setLocal = set ?? throw new ArgumentNullException(nameof(set));
+        }
+
+        /// <summary>Whether this Atlas has the toggle as an on/off choice, or it is local.</summary>
+        public bool IsAvailable => _readLocal is not null || Toggle is { IsSwitch: true };
 
         /// <summary>
         /// Whether the toggle is on: the recorded choice, or, when Atlas recorded none, the
-        /// state Atlas applies by default.
+        /// state Atlas applies by default. Local toggles read their own state.
         /// </summary>
         public bool ReadIsOn(AtlasState state)
         {
+            if (_readLocal is not null) return _readLocal();
             if (state?.Recorded(Key) is int recorded) return recorded == 1;
             if (Toggle.DefaultState is CatalogState fallback) return fallback.Name == "Enable";
             return _unrecorded ?? false;
@@ -43,6 +65,7 @@ namespace AtlasToolbox.Services
 
         public CatalogState StateFor(bool on) => Toggle.State(on ? "Enable" : "Disable");
 
-        public Task<bool> SetAsync(bool on) => ToggleActions.ApplyAsync(Toggle, StateFor(on));
+        public Task<bool> SetAsync(bool on) =>
+            _setLocal is not null ? _setLocal(on) : ToggleActions.ApplyAsync(Toggle, StateFor(on));
     }
 }
